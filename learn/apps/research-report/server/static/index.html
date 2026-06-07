@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Research-to-Report</title>
+  <!--
+    Zero-build dashboard: React (UMD) + Tailwind (CDN) + Babel-standalone, so it runs with just
+    `uvicorn` and no Node toolchain. It implements the Chapter-4 Figma spec
+    (diagrams/figma/ch04-dashboard-v1.md). The production path is the Vite project in ../web/.
+  -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect } = React;
+
+    function api(path, opts) {
+      return fetch(path, opts).then(r => {
+        if (!r.ok) return r.json().then(b => Promise.reject(b)).catch(() => Promise.reject({detail: r.statusText}));
+        return r.json();
+      });
+    }
+
+    function SkillRow({ skill, active }) {
+      return (
+        <div className={"px-3 py-2 rounded-lg border-l-2 " +
+          (active ? "border-indigo-600 bg-indigo-50" : "border-transparent hover:bg-slate-50")}>
+          <div className="font-semibold text-sm">{skill.name}</div>
+          <div className="text-xs text-slate-500 truncate">{skill.description}</div>
+        </div>
+      );
+    }
+
+    function Metric({ label, value, tone }) {
+      const tones = {
+        good: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        warn: "bg-amber-50 text-amber-700 border-amber-200",
+        bad: "bg-red-50 text-red-700 border-red-200",
+        neutral: "bg-slate-50 text-slate-700 border-slate-200",
+      };
+      return (
+        <div className={"rounded-xl border p-4 " + (tones[tone] || tones.neutral)}>
+          <div className="text-2xl font-semibold">{value}</div>
+          <div className="text-xs uppercase tracking-wide opacity-70">{label}</div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [health, setHealth] = useState({ provider: "…", model: "…" });
+      const [skills, setSkills] = useState([]);
+      const [task, setTask] = useState("");
+      const [running, setRunning] = useState(false);
+      const [result, setResult] = useState(null);
+      const [error, setError] = useState(null);
+      const [evals, setEvals] = useState(null);
+
+      useEffect(() => {
+        api("/api/health").then(setHealth).catch(() => {});
+        api("/api/skills").then(setSkills).catch(() => {});
+        api("/api/evals").then(setEvals).catch(() => {});
+      }, []);
+
+      function run() {
+        if (!task.trim() || running) return;
+        setRunning(true); setError(null);
+        api("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ task }),
+        }).then(setResult).catch(e => setError(e.detail || "Request failed"))
+          .finally(() => setRunning(false));
+      }
+
+      const badge = result ? (result.skill_used || "direct answer") : null;
+
+      return (
+        <div className="min-h-screen">
+          {/* Top bar */}
+          <header className="h-16 bg-white border-b border-slate-200 flex items-center px-6 justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-indigo-600"></span>
+              <span className="font-semibold">Research-to-Report</span>
+            </div>
+            <div className="text-sm text-slate-500">
+              OrchestraKit · provider: {health.provider} · model: {health.model}
+            </div>
+          </header>
+
+          <div className="flex">
+            {/* Sidebar */}
+            <aside className="w-72 shrink-0 bg-white border-r border-slate-200 min-h-[calc(100vh-4rem)] p-4">
+              <div className="text-xs font-semibold tracking-wide text-slate-400 mb-2">SKILLS</div>
+              <div className="space-y-1">
+                {skills.map(s => (
+                  <SkillRow key={s.name} skill={s} active={badge === s.name} />
+                ))}
+              </div>
+            </aside>
+
+            {/* Main */}
+            <main className="flex-1 p-8 max-w-4xl">
+              <h1 className="text-lg font-semibold mb-3">What should I research?</h1>
+              <div className="flex gap-3 mb-6">
+                <input
+                  className="flex-1 rounded-lg border border-slate-200 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100"
+                  placeholder='e.g. "the economics of fusion power"  ·  or "24 * 7 + 3"'
+                  value={task} disabled={running}
+                  onChange={e => setTask(e.target.value)}
+                  onKeyDown={e => e.key === "Enter" && run()}
+                />
+                <button onClick={run} disabled={running || !task.trim()}
+                  className="rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-6 py-2.5 font-medium">
+                  {running ? "Running…" : "Run"}
+                </button>
+              </div>
+
+              <div className={"rounded-xl shadow-sm border p-5 " +
+                (error ? "bg-red-50 border-red-200" : "bg-white border-slate-200")}>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="font-semibold text-slate-700">Result</h2>
+                  {badge && !error && (
+                    <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                      skill: {badge}
+                    </span>
+                  )}
+                </div>
+                {error ? (
+                  <div className="text-red-600 text-sm">{String(error)}</div>
+                ) : result ? (
+                  <>
+                    <pre className="whitespace-pre-wrap font-mono text-sm text-slate-800">{result.answer}</pre>
+                    <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 font-mono">
+                      tokens: {result.tokens} · cost: ${result.total_cost}
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-slate-400 text-sm">Enter a topic above and press Run.</div>
+                )}
+              </div>
+
+              {/* Metrics panel (Chapter 13) */}
+              {evals && (
+                <div className="mt-8">
+                  <h2 className="font-semibold text-slate-700 mb-3">Eval metrics</h2>
+                  <div className="grid grid-cols-4 gap-3 mb-4">
+                    <Metric label="pass rate" value={(evals.pass_rate * 100).toFixed(0) + "%"}
+                            tone={evals.pass_rate >= 0.8 ? "good" : "warn"} />
+                    <Metric label="grounding failure" value={(evals.grounding_failure_rate * 100).toFixed(0) + "%"}
+                            tone={evals.grounding_failure_rate === 0 ? "good" : "bad"} />
+                    <Metric label="avg latency" value={(evals.avg_latency_s * 1000).toFixed(0) + " ms"} tone="neutral" />
+                    <Metric label="total tokens" value={evals.total_tokens} tone="neutral" />
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-50 text-slate-500 text-xs">
+                        <tr><th className="text-left px-4 py-2">case</th>
+                            <th className="text-left px-4 py-2">score</th>
+                            <th className="text-left px-4 py-2">status</th></tr>
+                      </thead>
+                      <tbody>
+                        {evals.cases.map(c => (
+                          <tr key={c.id} className="border-t border-slate-100">
+                            <td className="px-4 py-2 font-mono text-xs">{c.id}</td>
+                            <td className="px-4 py-2">{(c.score * 100).toFixed(0)}%</td>
+                            <td className="px-4 py-2">
+                              {c.grounding_failed
+                                ? <span className="text-red-600">grounding failure</span>
+                                : c.passed
+                                  ? <span className="text-emerald-600">pass</span>
+                                  : <span className="text-amber-600">fail</span>}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Local production-shaped topology: an API you can scale horizontally.
+#   docker compose -f infra/docker-compose.yml up --build --scale api=3
+#
+# Each `api` replica runs the FastAPI service with its own in-process JobQueue + concurrency cap.
+# In a real deployment you'd put a shared broker (Redis) and separate worker processes here, and a
+# real load balancer in front; the service code does not change — that's the payoff of the queue
+# interface. nginx below is a minimal round-robin front so `--scale api=N` is reachable on one port.
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    environment:
+      - ORK_MAX_CONCURRENCY=8
+      # - OPENAI_API_KEY=${OPENAI_API_KEY}   # uncomment to use a real model
+    expose:
+      - "8000"
+
+  lb:
+    image: nginx:1.27-alpine
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api

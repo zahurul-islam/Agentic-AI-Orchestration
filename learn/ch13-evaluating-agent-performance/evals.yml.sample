@@ -1,0 +1,19 @@
+# Sample CI workflow that wires the Chapter 13 eval runner as a quality gate.
+# Copy to .github/workflows/evals.yml in your own project to make a quality
+# regression fail the build. The runner (orchestrakit.cli.eval_demo) prints a
+# scorecard and exits non-zero when the pass rate drops below the gate, so a
+# silent degradation becomes a red CI run.
+name: evals
+on: [push, pull_request]
+jobs:
+  eval-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e learn
+      # Fails the build (exit 1) if pass rate < gate. Tighten as the suite grows,
+      # or override per run: --min-pass-rate 0.8  (or env ORK_EVAL_MIN_PASS_RATE).
+      - run: python -m orchestrakit.cli.eval_demo native_graph
