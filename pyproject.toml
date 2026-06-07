@@ -1,18 +1,150 @@
-# Agentic AI Orchestration — repository tooling config.
+# OrchestraKit — the shared package built across the book's 15 chapters.
 # Copyright (c) 2026 Mohammad Zahurul Islam <islam.zahurul@gmail.com>. All rights reserved.
 #
-# This repository has NO single installable package at the root. OrchestraKit is built incrementally,
-# chapter by chapter, under `learn/` — each `learn/chNN-*/` is its own self-contained, installable
-# project (`pip install -e ".[dev]"` from inside that folder) with its own pinned dependencies,
-# tests, and demo console-scripts. Chapter 15 is the complete framework plus the Research-to-Report
-# app and deployment config. See README.md and learn/README.md.
+# ONE installable project for the whole learning track. The package `orchestrakit/` lives here and is
+# shared by every chapter; each `chNN-*/` folder holds only that chapter's tests + README. Install
+# once from this folder and every chapter's tests and demos work:
+#     python3 -m venv .venv && source .venv/bin/activate
+#     pip install -e ".[dev]"        # offline test suite (171 tests)
+#     pytest -q                       # run all chapters; or: pytest ch08-langgraph-deep-dive/tests
 #
-# This file carries only shared linter settings; there is nothing to install from the root.
+# Demos use the REAL frameworks. Install the matching extra to run a framework chapter's demo against
+# the genuine library (the from-scratch implementation remains in the package as the book's teaching
+# reference, and is what the offline tests exercise):
+#     pip install -e ".[langgraph]"   # graph-demo on real LangGraph (ch8)
+#     pip install -e ".[crewai]"      # crew-demo on real CrewAI    (ch9; requires Python <=3.12)
+#     pip install -e ".[autogen]"     # autogen-demo on real AutoGen (ch10; requires Python <=3.12)
+#     pip install -e ".[mcp]"         # protocol-demo on the real MCP SDK (ch11)
 
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orchestrakit"
+version = "1.1.0"
+description = "A from-scratch multi-agent orchestration framework, built chapter by chapter."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Mohammad Zahurul Islam", email = "islam.zahurul@gmail.com" }]
+license = { text = "Copyright (c) 2026 Mohammad Zahurul Islam. All rights reserved." }
+dependencies = [
+    "httpx==0.28.1",
+    "fastapi==0.115.6",
+    "uvicorn==0.34.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.4",
+    "pytest-asyncio==0.25.2",
+    "pytest-cov==6.0.0",
+    "ruff==0.8.6",       # lint + format (ruff format replaces black; ruff `I` replaces isort)
+    "mypy==1.14.1",      # static type checking against the py.typed package
+]
+langgraph = ["langgraph==1.2.4"]    # ch8 — real LangGraph (tested on Python 3.13)
+crewai = ["crewai==1.14.6"]         # ch9 — real CrewAI (Python <=3.12)
+autogen = ["ag2==0.13.2"]           # ch10 — real AutoGen / AG2, imports as `autogen` (Python <=3.12)
+mcp = ["mcp==1.2.0"]                # ch11 — official MCP SDK
+otel = ["opentelemetry-sdk==1.29.0"]  # ch14 — optional OTel bridge (obs/otel.py); soft dependency
+
+[project.scripts]
+hello-agent = "orchestrakit.cli.hello_agent:main"        # ch1
+llm-demo = "orchestrakit.cli.llm_demo:main"              # ch2
+react-demo = "orchestrakit.cli.react_demo:main"          # ch3
+subagent-demo = "orchestrakit.cli.subagent_demo:main"    # ch5
+coordinator-demo = "orchestrakit.cli.coordinator_demo:main"  # ch6
+swarm-demo = "orchestrakit.cli.swarm_demo:main"          # ch7
+graph-demo = "orchestrakit.cli.graph_demo:main"          # ch8  (real LangGraph)
+crew-demo = "orchestrakit.cli.crew_demo:main"            # ch9  (real CrewAI)
+autogen-demo = "orchestrakit.cli.autogen_demo:main"      # ch10 (real AutoGen)
+protocol-demo = "orchestrakit.cli.protocol_demo:main"    # ch11 (real MCP SDK)
+rag-demo = "orchestrakit.cli.rag_demo:main"              # ch12
+eval-demo = "orchestrakit.cli.eval_demo:main"            # ch13
+ops-demo = "orchestrakit.cli.ops_demo:main"              # ch14
+ship-demo = "orchestrakit.cli.ship_demo:main"            # ch15 (full product end to end)
+
+[tool.setuptools.packages.find]
+include = ["orchestrakit*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = [
+    "orchestrakit/tests",
+    "ch01-introduction-to-agentic-ai/tests",
+    "ch02-llm-fundamentals-for-agents/tests",
+    "ch03-core-agent-patterns/tests",
+    "ch04-single-agent-architecture/tests",
+    "ch05-introduction-to-subagents/tests",
+    "ch06-multi-agent-systems-fundamentals/tests",
+    "ch07-swarm-ai-architecture/tests",
+    "ch08-langgraph-deep-dive/tests",
+    "ch09-crewai-deep-dive/tests",
+    "ch10-autogen-deep-dive/tests",
+    "ch11-agent-protocols-mcp-a2a/tests",
+    "ch12-memory-context-engineering/tests",
+    "ch13-evaluating-agent-performance/tests",
+    "ch14-production-deployment/tests",
+    "ch15-security-and-governance/tests",
+]
+filterwarnings = [
+    "ignore:.*asyncio.iscoroutinefunction.*:DeprecationWarning",
+    "ignore:.*AbstractEventLoopPolicy.*:DeprecationWarning",
+    "ignore:.*get_event_loop_policy.*:DeprecationWarning",
+    "ignore:.*set_event_loop_policy.*:DeprecationWarning",
+]
+
+# --------------------------------------------------------------------------------------------
+# Code quality: ruff (lint + format), mypy (types), coverage. Run them with:
+#     ruff check orchestrakit && ruff format --check orchestrakit
+#     mypy orchestrakit
+#     pytest orchestrakit/tests --cov=orchestrakit
+# --------------------------------------------------------------------------------------------
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# The package is the product; chapter scaffolding and generated demos are not linted here.
+extend-exclude = ["ch*/", "apps/", "infra/", "_build_chapters.py", "build/"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
-ignore = ["E501"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF"]
+ignore = [
+    "B008",    # function call in argument defaults — used deliberately for tool/agent factories
+    "SIM105",  # contextlib.suppress — a try/except pass is clearer in teaching code
+    "RUF001", "RUF002", "RUF003",  # "ambiguous" unicode (—, →, ×) is deliberate book typography
+    "E501",    # line length is governed by `ruff format` (code); prose/URLs in comments may run long
+]
+
+[tool.ruff.lint.per-file-ignores]
+"orchestrakit/tests/*" = ["E501"]   # test data lines may run long
+
+[tool.mypy]
+python_version = "3.12"
+files = ["orchestrakit"]
+mypy_path = "."
+explicit_package_bases = true        # pin orchestrakit as the top-level package base
+namespace_packages = true
+ignore_missing_imports = true        # third-party frameworks (langgraph/crewai/autogen/mcp) are optional extras
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+# CLI demos and the test suite are exercised by pytest, not type-gated. The engine adapters are thin
+# bridges over external frameworks (LangGraph/CrewAI/AutoGen) whose generics are noisy to satisfy.
+exclude = ["orchestrakit/cli/", "orchestrakit/tests/", "orchestrakit/engines/"]
+
+[tool.coverage.run]
+source = ["orchestrakit"]
+# Coverage is measured on the offline-testable core. CLI demos, the engine adapters (thin bridges
+# over LangGraph/CrewAI/AutoGen, exercised in the framework chapters), and the real-SDK stdio bridge
+# require optional frameworks and are not part of the offline unit-coverage target.
+omit = [
+    "orchestrakit/cli/*",
+    "orchestrakit/tests/*",
+    "orchestrakit/engines/*",
+    "orchestrakit/protocols/mcp_stdio.py",
+]
+
+[tool.coverage.report]
+exclude_lines = ["pragma: no cover", "if __name__ == .__main__.:", "raise NotImplementedError"]

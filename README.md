@@ -16,30 +16,30 @@ the **free Gemma 4** (Google, Apache-2.0 open weights) running locally via
 
 ## Documentation
 
-- 📘 **[OrchestraKit API Reference](learn/docs/orchestrakit.md)** — architecture + every module.
-- 🛠️ **[Programming Guide](learn/docs/programming-guide.md)** — the chapter-by-chapter build.
-- 📂 **[Course guide](learn/README.md)** — start here for the code.
+- 📘 **[OrchestraKit API Reference](docs/orchestrakit.md)** — architecture + every module.
+- 🛠️ **[Programming Guide](docs/programming-guide.md)** — the chapter-by-chapter build.
+- 📂 **[Course guide](COURSE.md)** — the detailed, build-it-yourself walkthrough.
 
 ## How the repository is organized
 
 ```
 Agentic-AI-Orchestration/
-├── learn/                      # THE CODE — build OrchestraKit here, chapter by chapter
-│   ├── orchestrakit/           # the shared framework package (one copy, grown across 15 chapters)
-│   ├── apps/research-report/   # the demo product (FastAPI service + dashboard) — Chapter 15
-│   ├── infra/                  # Docker / nginx deployment for the app — Chapters 14–15
-│   ├── docs/                   # reference docs (API + programming guide)
-│   ├── pyproject.toml          # ONE installable project (deps, demo console-scripts, pytest config)
-│   ├── README.md               # the course guide
-│   ├── ch01-introduction-to-agentic-ai/   # this chapter's tests + README
-│   ├── …
-│   └── ch15-security-and-governance/
-├── pyproject.toml              # shared linter config
+├── orchestrakit/                       # the shared framework package (grown across 15 chapters)
+├── apps/research-report/               # the demo product (FastAPI service + dashboard) — Chapter 15
+├── infra/                              # Docker / nginx deployment for the app — Chapters 14–15
+├── docs/                               # reference docs (API + programming guide)
+├── ch01-introduction-to-agentic-ai/    # each chapter: starter / solution / tests + README
+├── …
+├── ch15-security-and-governance/
+├── conftest.py                         # makes orchestrakit + the app importable in tests
+├── pyproject.toml                      # the installable project (deps, console-scripts, pytest)
+├── COURSE.md                           # the detailed course guide
+├── README.md                           # you are here
 └── LICENSE
 ```
 
-There is **one shared `orchestrakit/` package** under `learn/`, grown across the 15 chapters — no
-top-level package and no per-chapter duplication. Each `learn/chNN-*/` folder holds only that
+There is **one shared `orchestrakit/` package** at the repo root, grown across the 15 chapters — no
+top-level package and no per-chapter duplication. Each `chNN-*/` folder holds only that
 chapter's tests and a README pointing at the modules to build. Every source file is tagged with the
 chapter that introduces it (`# OrchestraKit · Chapter N — Title`). The framework demos run on the
 **real** third-party libraries (LangGraph, CrewAI, AutoGen, the MCP SDK); the from-scratch
@@ -68,10 +68,9 @@ exercise.
 
 ## Quick start
 
-Install the shared package once from `learn/`, then work chapter by chapter:
+Install the package once from the repo root, then work chapter by chapter:
 
 ```bash
-cd learn
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"                          # offline; no API keys needed
 

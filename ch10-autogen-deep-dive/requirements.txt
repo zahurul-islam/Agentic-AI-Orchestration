@@ -1,0 +1,19 @@
+# Chapter 10 — Autogen Deep Dive — Python dependencies  (real AutoGen via AG2 — imports as `autogen` (needs Python <= 3.12))
+#
+# Create an ISOLATED environment for this chapter and install everything it needs:
+#
+#     cd ch10-autogen-deep-dive
+#     python3.12 -m venv .venv && source .venv/bin/activate
+#     pip install -r requirements.txt
+#
+# Then work the task and run the tests (red until you finish starter/, green for the reference):
+#
+#     pytest tests
+#     ORK_TARGET=solution pytest tests
+#
+# NOTE: this chapter requires Python <= 3.12 for its framework.
+#
+-e ..                       # OrchestraKit — the shared package built across the book's chapters
+ag2==0.13.2       # the real framework this chapter teaches
+pytest==8.3.4
+pytest-asyncio==0.25.2
