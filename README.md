@@ -19,6 +19,7 @@ the **free Gemma 4** (Google, Apache-2.0 open weights) running locally via
 - 📘 **[OrchestraKit API Reference](docs/orchestrakit.md)** — architecture + every module.
 - 🛠️ **[Programming Guide](docs/programming-guide.md)** — the chapter-by-chapter build.
 - 📂 **[Course guide](COURSE.md)** — the detailed, build-it-yourself walkthrough.
+- ✅ **[Selected Solutions (PDF)](Agentic-AI-Orchestration-Solutions.pdf)** — worked answers to every chapter exercise.
 
 ## How the repository is organized
 
